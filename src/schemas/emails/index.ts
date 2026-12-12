@@ -114,6 +114,10 @@ export const emailSummarySchema = z
 			description: "The number of attachments in the email.",
 			example: 2,
 		}),
+		snippet: z.string().nullable().optional().openapi({
+			description: "First 300 characters of the plain text body, for previews and OTP detection.",
+			example: "Your verification code is 123456",
+		}),
 	})
 	.openapi("EmailSummary");
 
