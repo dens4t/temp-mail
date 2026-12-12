@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,ital,wght@9..144,0,600;9..144,1,600&family=JetBrains+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>tailwind.config={theme:{extend:{fontFamily:{display:['Fraunces','serif'],mono:['JetBrains Mono','monospace'],sans:['Instrument Sans','system-ui','sans-serif']}}}}</script>
 <style>
 *{scrollbar-width:thin;scrollbar-color:#d1d5db transparent}
@@ -54,7 +55,7 @@ img,iframe{max-width:100%}
       <div class="p-4 sm:p-7">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <span class="text-[11px] font-semibold tracking-[0.14em] uppercase text-zinc-500">Your temporary address</span>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">auto-wipe every 24h</span>
+          <span id="wipeBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">auto-wipe 07:00 WIB</span>
         </div>
         <div class="mt-3 flex flex-col sm:flex-row gap-2">
           <div class="flex-1 flex flex-col min-[520px]:flex-row min-[520px]:items-center gap-2 rounded-[14px] bg-zinc-900 text-white px-3 sm:px-4 py-3">
@@ -64,11 +65,26 @@ img,iframe{max-width:100%}
           </div>
         </div>
         <div id="fullEmail" class="mt-3 font-mono text-[12px] sm:text-[13px] leading-5 text-zinc-500 break-all"></div>
+        <div id="qrPanel" class="mt-4 hidden">
+          <div class="flex flex-col min-[420px]:flex-row gap-4 rounded-2xl border border-zinc-200 bg-[#fbfaf7] p-4">
+            <div id="qrBox" class="shrink-0 mx-auto min-[420px]:mx-0 w-[148px] h-[148px] grid place-items-center rounded-xl bg-white border border-zinc-200 p-2"></div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-medium">Scan untuk buka inbox ini</div>
+              <div id="qrLink" class="mt-1 font-mono text-[12px] leading-5 text-zinc-500 break-all"></div>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button id="btnCopyLink" class="inline-flex items-center px-4 py-2.5 rounded-full bg-zinc-900 text-white text-sm font-medium">Copy link</button>
+                <button id="btnShare" class="inline-flex items-center px-4 py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium">Share</button>
+              </div>
+              <div class="mt-2 text-xs text-zinc-500">Siapa pun yang punya link ini bisa membaca inbox-nya. Jangan sebar untuk alamat penting.</div>
+            </div>
+          </div>
+        </div>
         <div class="mt-4 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           <button id="btnCopy" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-zinc-900 text-white text-sm font-medium hover:bg-black transition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3"/></svg> Copy</button>
           <button id="btnRandom" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium hover:bg-zinc-50 transition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.7 1 6.3 2.7"/><path d="M21 3v7h-7"/></svg> Random</button>
           <button id="btnRefresh" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium hover:bg-zinc-50 transition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v-5"/></svg> Refresh</button>
-          <label class="col-span-2 sm:col-span-1 inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm cursor-pointer select-none">
+          <button id="btnQr" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium hover:bg-zinc-50 transition">QR / Share</button>
+          <label class="inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm cursor-pointer select-none">
             <input id="autoRefresh" type="checkbox" checked class="accent-zinc-900"> Auto 5s
           </label>
         </div>
@@ -136,6 +152,7 @@ img,iframe{max-width:100%}
 
   <footer class="mt-6 sm:mt-8 px-2 text-center text-xs leading-5 text-zinc-500 break-words">© dst.my.id • Temp Mail on Cloudflare Free • Auto wipe 24h 00:00 UTC • <a class="underline" href="https://github.com/vwh/temp-mail" target="_blank">vwh/temp-mail</a></footer>
 </main>
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-5 z-50 hidden px-4 py-2.5 rounded-full bg-zinc-900 text-white text-sm font-medium shadow-lg"></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -145,6 +162,9 @@ let currentEmail = '';
 let selectedId = null;
 let timer = null;
 let historyExpanded = false;
+let knownIds = null;
+let unseen = 0;
+let audioCtx = null;
 const HISTORY_PREVIEW = 5;
 
 // utils
@@ -159,6 +179,60 @@ const fmtTime = ts => {
   return d.toLocaleString('id-ID');
 };
 const esc = s => (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// OTP detection: keyword-context first, then standalone 6-digit
+function extractOtp(...texts){
+  const t = texts.filter(Boolean).join(' \n ').replace(/<[^>]+>/g,' ');
+  const kw = t.match(/(?:otp|kode|code|verifikasi|verification|passcode|pin)[^0-9]{0,30}([0-9]{3,4}[\s-][0-9]{3,4}|[0-9]{4,8})/i);
+  if(kw) return kw[1].replace(/[\s-]/g,'');
+  const six = t.match(/(?<![0-9])([0-9]{6})(?![0-9])/);
+  return six ? six[1] : null;
+}
+let toastTimer = null;
+function showToast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.add('hidden'), 2200);
+}
+async function copyText(text, msg){
+  try{ await navigator.clipboard.writeText(text); showToast(msg || 'Copied!'); }
+  catch{ showToast('Gagal copy, salin manual ya'); }
+}
+function beep(){
+  try{
+    if(!audioCtx) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = 880; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.4);
+  }catch{}
+}
+document.addEventListener('pointerdown', ()=>{
+  try{ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); }catch{}
+});
+function clearUnseen(){ unseen = 0; document.title = 'dst.my.id \u2014 Temp Mail'; }
+window.addEventListener('focus', clearUnseen);
+
+// auto-wipe countdown to next 00:00 UTC (= 07:00 WIB)
+function updateWipe(){
+  const now = new Date();
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  const mins = Math.max(0, Math.round((next - now.getTime()) / 60000));
+  const label = mins >= 60 ? `${Math.floor(mins/60)}j ${mins%60}m` : `${mins}m`;
+  $('#wipeBadge').textContent = `auto-wipe 07:00 WIB \u2022 ${label} lagi`;
+}
+setInterval(updateWipe, 30000);
+
+// QR / share
+function inboxLink(){ return `${location.origin}/#${encodeURIComponent(currentEmail)}`; }
+function renderQr(){
+  $('#qrLink').textContent = inboxLink();
+  const box = $('#qrBox'); box.innerHTML = '';
+  try{ new QRCode(box, { text: inboxLink(), width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M }); }
+  catch{ box.innerHTML = '<span class="text-xs text-zinc-500 text-center">QR gagal dimuat, pakai Copy link</span>'; }
+}
+
 
 // state
 function getFull(){ const p = $('#prefix').value.trim() || rand(8); const d = $('#domainSel').value || 'dst.my.id'; return `${p}@${d}`; }
@@ -175,7 +249,9 @@ function updateAddress(){
   localStorage.setItem('tm_domain', $('#domainSel').value);
   addToHistory(currentEmail);
   selectedId = null;
+  knownIds = null; unseen = 0; document.title = 'dst.my.id \u2014 Temp Mail';
   $('#detail').innerHTML = '<div class="p-5 text-sm text-zinc-500">Pilih email di atas untuk membaca isi & attachment.</div>';
+  if(!$('#qrPanel').classList.contains('hidden')) renderQr();
   fetchInbox();
   updateHash();
 }
@@ -189,20 +265,35 @@ function addToHistory(email){
   localStorage.setItem('tm_history', JSON.stringify(h));
   renderHistory();
 }
+function getPinned(){ try{ return JSON.parse(localStorage.getItem('tm_pinned')||'[]'); }catch{ return []; } }
 function renderHistory(){
-  const h = getHistory();
+  const pinned = getPinned();
+  const h = [...getHistory()].sort((a,b)=> (pinned.includes(b)?1:0) - (pinned.includes(a)?1:0));
   const wrap = $('#historyWrap'), list = $('#historyList');
   if(!h.length){ wrap.classList.add('hidden'); return; }
   wrap.classList.remove('hidden');
   const visible = historyExpanded ? h : h.slice(0, HISTORY_PREVIEW);
   list.innerHTML = visible.map(e=>{
     const active = e===currentEmail;
-    return `<button data-email="${esc(e)}" class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono border ${active?'bg-zinc-900 text-white border-zinc-900':'bg-white border-zinc-200 hover:bg-zinc-50'}"><span class="truncate max-w-[calc(100vw-120px)] sm:max-w-[220px]">${esc(e)}</span>${active?'•':''}</button>`;
+    const isPinned = pinned.includes(e);
+    return `<span class="inline-flex items-center gap-0.5 pl-3 pr-1 py-1 rounded-full text-xs font-mono border ${active?'bg-zinc-900 text-white border-zinc-900':'bg-white border-zinc-200'}"><button data-email="${esc(e)}" class="inline-flex items-center gap-1.5 py-0.5"><span class="truncate max-w-[calc(100vw-170px)] sm:max-w-[220px]">${esc(e)}</span>${active?'\u2022':''}</button><button data-pin="${esc(e)}" title="${isPinned?'Unpin':'Pin'}" class="px-1.5 py-0.5 ${isPinned?'text-amber-400':'opacity-40 hover:opacity-100'}">${isPinned?'\u2605':'\u2606'}</button>${active?'':`<button data-delhist="${esc(e)}" title="Hapus dari history" class="px-1.5 py-0.5 opacity-40 hover:opacity-100 hover:text-rose-500">\u00d7</button>`}</span>`;
   }).join('') + (h.length > HISTORY_PREVIEW
     ? `<button id="btnHistoryToggle" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-dashed border-zinc-300 text-zinc-600 hover:bg-zinc-50">${historyExpanded ? 'Show less' : `View all (${h.length})`}</button>`
     : '');
   list.querySelectorAll('button[data-email]').forEach(b=> b.addEventListener('click',()=>{
     const em=b.dataset.email; const [p,d]=em.split('@'); setAddress(p,d);
+  }));
+  list.querySelectorAll('button[data-pin]').forEach(b=> b.addEventListener('click',()=>{
+    let pin = getPinned(); const em = b.dataset.pin;
+    pin = pin.includes(em) ? pin.filter(x=>x!==em) : [em, ...pin];
+    localStorage.setItem('tm_pinned', JSON.stringify(pin));
+    renderHistory();
+  }));
+  list.querySelectorAll('button[data-delhist]').forEach(b=> b.addEventListener('click',()=>{
+    const em = b.dataset.delhist;
+    localStorage.setItem('tm_history', JSON.stringify(getHistory().filter(x=>x!==em)));
+    localStorage.setItem('tm_pinned', JSON.stringify(getPinned().filter(x=>x!==em)));
+    renderHistory();
   }));
   const toggle = $('#btnHistoryToggle');
   if(toggle) toggle.addEventListener('click',()=>{ historyExpanded = !historyExpanded; renderHistory(); });
@@ -232,6 +323,17 @@ async function fetchInbox(){
   try{
     const r=await fetch(`${api}/emails/${email}?limit=50`); const j=await r.json();
     const items = j.result || j.data || [];
+    const ids = items.map(it=>it.id);
+    if(knownIds !== null){
+      const fresh = ids.filter(id=>!knownIds.includes(id));
+      if(fresh.length){
+        unseen += fresh.length;
+        document.title = `(${unseen}) dst.my.id \u2014 Temp Mail`;
+        beep();
+        showToast(fresh.length === 1 ? 'Email baru masuk' : `${fresh.length} email baru masuk`);
+      }
+    }
+    knownIds = ids;
     renderList(items);
   }catch(e){ renderList([]); }
 }
@@ -250,8 +352,9 @@ function renderList(items){
           <div class="text-[11px] font-mono text-zinc-500 shrink-0">${fmtTime(it.received_at)}</div>
         </div>
         <div class="text-[13px] font-medium truncate mt-0.5">${esc(it.subject||'(no subject)')}</div>
-        <div class="text-xs text-zinc-500 truncate">${esc((it.text_content||it.html_content||'').slice(0,90))}</div>
+        <div class="text-xs text-zinc-500 truncate">${esc((it.snippet||it.text_content||'').replace(/\s+/g,' ').slice(0,90))}</div>
         <div class="mt-2 flex items-center gap-2">
+          ${(()=>{ const otp = extractOtp(it.subject, it.snippet); return otp ? `<span data-otp="${otp}" title="Copy kode" class="text-[12px] px-2.5 py-1 rounded-full bg-emerald-600 text-white font-mono font-semibold tracking-widest cursor-pointer">OTP ${otp} \u29c9</span>` : ''; })()}
           ${it.has_attachments?`<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">${it.attachment_count} attachment${it.attachment_count>1?'s':''}</span>`:''}
           <span class="text-[11px] font-mono text-zinc-400">${esc(it.id.slice(0,8))}</span>
           <span class="ml-auto text-[11px] text-zinc-400">open →</span>
@@ -260,10 +363,13 @@ function renderList(items){
     </button>
   `).join('');
   list.querySelectorAll('button[data-id]').forEach(b=> b.addEventListener('click',()=> openEmail(b.dataset.id)));
+  list.querySelectorAll('[data-otp]').forEach(el=> el.addEventListener('click', ev=>{
+    ev.stopPropagation(); copyText(el.dataset.otp, 'Kode OTP tersalin');
+  }));
 }
 
 async function openEmail(id){
-  selectedId=id;
+  selectedId=id; clearUnseen();
   document.querySelectorAll('#list button').forEach(b=> b.classList.toggle('bg-[#f6f4ef]', b.dataset.id===id));
   $('#detail').innerHTML = '<div class="shimmer h-[160px] rounded-xl"></div>';
   $('#btnCloseDetail').classList.remove('hidden');
@@ -288,6 +394,7 @@ async function openEmail(id){
           </div>
           <div class="text-sm"><span class="text-zinc-500">Subject</span> <span class="font-medium">${esc(em.subject||'(no subject)')}</span></div>
           <div class="text-xs font-mono text-zinc-500">${fmtTime(em.received_at)} • ${em.has_attachments? em.attachment_count+' attachment(s)': 'no attachments'}</div>
+          ${(()=>{ const otp = extractOtp(em.subject, text, html); return otp ? `<div class="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3"><div><div class="text-[11px] font-semibold tracking-[0.12em] uppercase text-emerald-700">Kode OTP</div><div class="font-mono text-[26px] leading-8 font-semibold tracking-[0.2em] text-emerald-900">${otp}</div></div><button onclick="copyText('${otp}','Kode OTP tersalin')" class="ml-auto inline-flex items-center px-4 py-2.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Copy kode</button></div>` : ''; })()}
           ${atts.length? `<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
             <div class="font-medium text-amber-800">Attachments (${atts.length})</div>
             <div class="mt-2 grid gap-2">
@@ -322,6 +429,17 @@ $('#btnCopy').addEventListener('click', async ()=>{
   const t=$('#copyToast'); t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),1200);
 });
 $('#btnRandom').addEventListener('click',()=>{ setAddress(rand(10), $('#domainSel').value); });
+$('#btnQr').addEventListener('click',()=>{
+  const panel = $('#qrPanel');
+  panel.classList.toggle('hidden');
+  if(!panel.classList.contains('hidden')) renderQr();
+});
+$('#btnCopyLink').addEventListener('click',()=> copyText(inboxLink(), 'Link inbox tersalin'));
+$('#btnShare').addEventListener('click', async ()=>{
+  const url = inboxLink();
+  if(navigator.share){ try{ await navigator.share({ title:'Temp Mail dst.my.id', text: currentEmail, url }); }catch{} }
+  else copyText(url, 'Link inbox tersalin');
+});
 $('#btnRefresh').addEventListener('click', fetchInbox);
 $('#prefix').addEventListener('change', updateAddress);
 $('#prefix').addEventListener('keydown', e=>{ if(e.key==='Enter') updateAddress(); });
@@ -329,6 +447,7 @@ $('#domainSel').addEventListener('change', updateAddress);
 $('#btnClearHistory').addEventListener('click',()=>{
   if(!confirm('Clear history?')) return;
   localStorage.removeItem('tm_history');
+  localStorage.removeItem('tm_pinned');
   historyExpanded = false;
   renderHistory();
 });
@@ -344,6 +463,7 @@ function stopPoll(){ if(timer) clearInterval(timer); timer=null; }
 
 // init
 (async()=>{
+  updateWipe();
   await checkHealth();
   await loadDomains();
   renderHistory();
