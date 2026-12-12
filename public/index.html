@@ -83,9 +83,18 @@ img,iframe{max-width:100%}
           <button id="btnCopy" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-zinc-900 text-white text-sm font-medium hover:bg-black transition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3"/></svg> Copy</button>
           <button id="btnRandom" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium hover:bg-zinc-50 transition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.7 1 6.3 2.7"/><path d="M21 3v7h-7"/></svg> Random</button>
           <button id="btnRefresh" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium hover:bg-zinc-50 transition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v-5"/></svg> Refresh</button>
+          <button id="btnHuman" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium hover:bg-zinc-50 transition">Nama manusia</button>
           <button id="btnQr" class="inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm font-medium hover:bg-zinc-50 transition">QR / Share</button>
           <label class="inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-3 sm:py-2.5 rounded-full bg-white border border-zinc-200 text-sm cursor-pointer select-none">
             <input id="autoRefresh" type="checkbox" checked class="accent-zinc-900"> Auto 5s
+          </label>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <label class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-emerald-50 border border-emerald-200 text-[13px] font-medium text-emerald-900 cursor-pointer select-none">
+            <input id="autoOtp" type="checkbox" class="accent-emerald-600"> Auto-copy OTP
+          </label>
+          <label class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-rose-50 border border-rose-200 text-[13px] font-medium text-rose-900 cursor-pointer select-none">
+            <input id="burnMode" type="checkbox" class="accent-rose-600"> Sekali pakai (hangus setelah OTP disalin)
           </label>
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
@@ -224,6 +233,89 @@ function updateWipe(){
 }
 setInterval(updateWipe, 30000);
 
+
+// human-like address generator
+const FIRST_NAMES = ['budi','sari','andi','rina','dedi','maya','agus','fitri','bambang','dewi','joko','sinta','rudi','ani','hendra','lia','yusuf','nina','tono','wulan','rizki','putri','dimas','ayu','fajar','indah','gilang','ratna','ilham','sari'];
+const LAST_NAMES = ['saputra','wijaya','pratama','kusuma','nugraha','handoko','permata','rahmawati','setiawan','anggraini','firmansyah','maharani','hidayat','lestari','ramadhan','puspita','gunawan','safitri','utomo','kirana'];
+function humanName(){
+  const f = FIRST_NAMES[Math.floor(Math.random()*FIRST_NAMES.length)];
+  const l = LAST_NAMES[Math.floor(Math.random()*LAST_NAMES.length)];
+  const n = Math.floor(Math.random()*90)+10;
+  const patterns = [`${f}.${l}`, `${f}.${l}${n}`, `${f}${l}${n}`, `${f[0]}.${l}`, `${f}.${l[0]}${n}`];
+  return patterns[Math.floor(Math.random()*patterns.length)];
+}
+
+// verification-link extraction + sender-domain mismatch warning
+function registrable(host){
+  const parts = (host||'').toLowerCase().split('.').filter(Boolean);
+  const twoLevel = ['co.id','or.id','ac.id','go.id','sch.id','my.id','web.id','biz.id','co.uk','com.au'];
+  const last2 = parts.slice(-2).join('.');
+  return twoLevel.includes(last2) ? parts.slice(-3).join('.') : last2;
+}
+function extractVerifyLink(html, text, fromAddress){
+  const urls = new Set();
+  const decode = u => u.replace(/&amp;/g,'&').replace(/[)"'<>]+$/,'');
+  (html||'').replace(/href=["'](https?:\/\/[^"']+)["']/gi, (_,u)=>{ urls.add(decode(u)); return ''; });
+  ((text||'') + ' ' + (html||'').replace(/<[^>]+>/g,' ')).replace(/https?:\/\/[^\s<>"']+/g, u=>{ urls.add(decode(u)); return ''; });
+  const keywords = /(verify|verifikasi|confirm|konfirmasi|aktivasi|activate|reset|password|magic|login|auth|token)/i;
+  let best = null, bestScore = 0;
+  for(const u of urls){
+    if(/\.(png|jpe?g|gif|svg|css|js|ico)(\?|$)/i.test(u)) continue;
+    let score = keywords.test(u) ? 2 : 0;
+    if(/[?&](token|code|key|signature)=/i.test(u)) score += 2;
+    if(score > bestScore){ bestScore = score; best = u; }
+  }
+  if(!best || bestScore < 2) return null;
+  let host = '';
+  try{ host = new URL(best).hostname; }catch{ return null; }
+  const senderDomain = (fromAddress||'').split('@')[1] || '';
+  const mismatch = senderDomain && registrable(host) !== registrable(senderDomain);
+  return { url: best, host, mismatch, senderDomain };
+}
+
+// OTP validity countdown ("berlaku 5 menit" etc.)
+let otpTimer = null;
+function otpExpiry(text, receivedAt){
+  const m = (text||'').match(/(?:berlaku|valid|expires?|kedaluwarsa|dalam|within)[^0-9]{0,25}(\d+)\s*(menit|minutes?|mins?|detik|seconds?|secs?|jam|hours?)/i);
+  if(!m) return null;
+  const n = parseInt(m[1], 10), unit = m[2].toLowerCase();
+  const mult = unit.startsWith('detik')||unit.startsWith('sec') ? 1000
+    : unit.startsWith('jam')||unit.startsWith('hour') ? 3600000 : 60000;
+  const total = n * mult;
+  return { expiresAt: receivedAt*1000 + total, total };
+}
+function startOtpCountdown(exp){
+  clearInterval(otpTimer);
+  if(!exp) return;
+  const tick = ()=>{
+    const bar = $('#otpBar'), label = $('#otpCountdown');
+    if(!bar || !label){ clearInterval(otpTimer); return; }
+    const left = exp.expiresAt - Date.now();
+    if(left <= 0){
+      bar.style.width = '0%'; bar.className = 'h-full rounded-full bg-rose-500';
+      label.textContent = 'Kode kemungkinan sudah kedaluwarsa';
+      clearInterval(otpTimer); return;
+    }
+    const pct = Math.max(0, Math.min(100, left / exp.total * 100));
+    bar.style.width = pct + '%';
+    bar.className = 'h-full rounded-full ' + (pct < 25 ? 'bg-rose-500' : pct < 50 ? 'bg-amber-500' : 'bg-emerald-500');
+    const mm = Math.floor(left/60000), ss = Math.floor(left%60000/1000);
+    label.textContent = `Sisa masa berlaku: ${mm}:${String(ss).padStart(2,'0')}`;
+  };
+  tick(); otpTimer = setInterval(tick, 1000);
+}
+
+// copy OTP, with optional burn-after-copy
+async function copyOtp(code){
+  await copyText(code, 'Kode OTP tersalin');
+  if($('#burnMode').checked){
+    const burned = currentEmail;
+    showToast('Alamat hangus, membuat alamat baru...');
+    try{ await fetch(`${api}/emails/${encodeURIComponent(burned)}`, { method:'DELETE' }); }catch{}
+    setTimeout(()=> setAddress(humanName(), $('#domainSel').value), 700);
+  }
+}
+
 // QR / share
 function inboxLink(){ return `${location.origin}/#${encodeURIComponent(currentEmail)}`; }
 function renderQr(){
@@ -325,12 +417,18 @@ async function fetchInbox(){
     const items = j.result || j.data || [];
     const ids = items.map(it=>it.id);
     if(knownIds !== null){
-      const fresh = ids.filter(id=>!knownIds.includes(id));
-      if(fresh.length){
-        unseen += fresh.length;
+      const freshItems = items.filter(it=>!knownIds.includes(it.id));
+      if(freshItems.length){
+        unseen += freshItems.length;
         document.title = `(${unseen}) dst.my.id \u2014 Temp Mail`;
         beep();
-        showToast(fresh.length === 1 ? 'Email baru masuk' : `${fresh.length} email baru masuk`);
+        showToast(freshItems.length === 1 ? 'Email baru masuk' : `${freshItems.length} email baru masuk`);
+        if($('#autoOtp').checked){
+          const newest = freshItems[0];
+          const otp = extractOtp(newest.subject, newest.snippet);
+          if(otp) copyOtp(otp);
+          openEmail(newest.id);
+        }
       }
     }
     knownIds = ids;
@@ -364,7 +462,7 @@ function renderList(items){
   `).join('');
   list.querySelectorAll('button[data-id]').forEach(b=> b.addEventListener('click',()=> openEmail(b.dataset.id)));
   list.querySelectorAll('[data-otp]').forEach(el=> el.addEventListener('click', ev=>{
-    ev.stopPropagation(); copyText(el.dataset.otp, 'Kode OTP tersalin');
+    ev.stopPropagation(); copyOtp(el.dataset.otp);
   }));
 }
 
@@ -394,7 +492,8 @@ async function openEmail(id){
           </div>
           <div class="text-sm"><span class="text-zinc-500">Subject</span> <span class="font-medium">${esc(em.subject||'(no subject)')}</span></div>
           <div class="text-xs font-mono text-zinc-500">${fmtTime(em.received_at)} • ${em.has_attachments? em.attachment_count+' attachment(s)': 'no attachments'}</div>
-          ${(()=>{ const otp = extractOtp(em.subject, text, html); return otp ? `<div class="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3"><div><div class="text-[11px] font-semibold tracking-[0.12em] uppercase text-emerald-700">Kode OTP</div><div class="font-mono text-[26px] leading-8 font-semibold tracking-[0.2em] text-emerald-900">${otp}</div></div><button onclick="copyText('${otp}','Kode OTP tersalin')" class="ml-auto inline-flex items-center px-4 py-2.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Copy kode</button></div>` : ''; })()}
+          ${(()=>{ const otp = extractOtp(em.subject, text, html); if(!otp) return ''; const exp = otpExpiry(text + ' ' + html.replace(/<[^>]+>/g,' '), em.received_at); return `<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3"><div class="flex flex-wrap items-center gap-3"><div><div class="text-[11px] font-semibold tracking-[0.12em] uppercase text-emerald-700">Kode OTP</div><div class="font-mono text-[26px] leading-8 font-semibold tracking-[0.2em] text-emerald-900">${otp}</div></div><button onclick="copyOtp('${otp}')" class="ml-auto inline-flex items-center px-4 py-2.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">Copy kode</button></div>${exp ? `<div class="mt-3 h-1.5 rounded-full bg-emerald-100 overflow-hidden"><div id="otpBar" class="h-full rounded-full bg-emerald-500" style="width:100%"></div></div><div id="otpCountdown" class="mt-1.5 text-xs font-medium text-emerald-800"></div>` : ''}</div>`; })()}
+          ${(()=>{ const v = extractVerifyLink(html, text, em.from_address); return v ? `<div class="rounded-xl border ${v.mismatch ? 'border-rose-200 bg-rose-50' : 'border-sky-200 bg-sky-50'} px-4 py-3"><div class="flex flex-wrap items-center gap-3"><div class="min-w-0"><div class="text-[11px] font-semibold tracking-[0.12em] uppercase ${v.mismatch ? 'text-rose-700' : 'text-sky-700'}">Link verifikasi</div><div class="font-mono text-[12px] break-all ${v.mismatch ? 'text-rose-900' : 'text-sky-900'}">${esc(v.host)}</div></div><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer" class="ml-auto inline-flex items-center px-4 py-2.5 rounded-full ${v.mismatch ? 'bg-rose-600 hover:bg-rose-700' : 'bg-sky-600 hover:bg-sky-700'} text-white text-sm font-medium">Buka link</a></div>${v.mismatch ? `<div class="mt-2 text-xs font-medium text-rose-700">Hati-hati: domain link (${esc(registrable(v.host))}) beda dari domain pengirim (${esc(registrable(v.senderDomain))}). Cek dulu sebelum klik.</div>` : ''}</div>` : ''; })()}
           ${atts.length? `<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
             <div class="font-medium text-amber-800">Attachments (${atts.length})</div>
             <div class="mt-2 grid gap-2">
@@ -410,6 +509,7 @@ async function openEmail(id){
         <div class="">${safe}</div>
       </div>
     `;
+    startOtpCountdown(otpExpiry(text + ' ' + html.replace(/<[^>]+>/g,' '), em.received_at));
   }catch(e){ $('#detail').innerHTML = '<div class="text-sm text-rose-600">Gagal load email.</div>'; }
 }
 window.deleteOne = async (id)=>{
@@ -429,6 +529,12 @@ $('#btnCopy').addEventListener('click', async ()=>{
   const t=$('#copyToast'); t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),1200);
 });
 $('#btnRandom').addEventListener('click',()=>{ setAddress(rand(10), $('#domainSel').value); });
+$('#btnHuman').addEventListener('click',()=>{ setAddress(humanName(), $('#domainSel').value); });
+for(const id of ['autoOtp','burnMode']){
+  const el = document.getElementById(id);
+  el.checked = localStorage.getItem('tm_' + id) === '1';
+  el.addEventListener('change', ()=> localStorage.setItem('tm_' + id, el.checked ? '1' : '0'));
+}
 $('#btnQr').addEventListener('click',()=>{
   const panel = $('#qrPanel');
   panel.classList.toggle('hidden');
