@@ -144,6 +144,8 @@ $('#apiBase').textContent = api.replace('https://','');
 let currentEmail = '';
 let selectedId = null;
 let timer = null;
+let historyExpanded = false;
+const HISTORY_PREVIEW = 5;
 
 // utils
 const rand = (n=10) => Math.random().toString(36).slice(2,2+n).toLowerCase();
@@ -192,13 +194,18 @@ function renderHistory(){
   const wrap = $('#historyWrap'), list = $('#historyList');
   if(!h.length){ wrap.classList.add('hidden'); return; }
   wrap.classList.remove('hidden');
-  list.innerHTML = h.map(e=>{
+  const visible = historyExpanded ? h : h.slice(0, HISTORY_PREVIEW);
+  list.innerHTML = visible.map(e=>{
     const active = e===currentEmail;
     return `<button data-email="${esc(e)}" class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono border ${active?'bg-zinc-900 text-white border-zinc-900':'bg-white border-zinc-200 hover:bg-zinc-50'}"><span class="truncate max-w-[calc(100vw-120px)] sm:max-w-[220px]">${esc(e)}</span>${active?'•':''}</button>`;
-  }).join('');
+  }).join('') + (h.length > HISTORY_PREVIEW
+    ? `<button id="btnHistoryToggle" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-dashed border-zinc-300 text-zinc-600 hover:bg-zinc-50">${historyExpanded ? 'Show less' : `View all (${h.length})`}</button>`
+    : '');
   list.querySelectorAll('button[data-email]').forEach(b=> b.addEventListener('click',()=>{
     const em=b.dataset.email; const [p,d]=em.split('@'); setAddress(p,d);
   }));
+  const toggle = $('#btnHistoryToggle');
+  if(toggle) toggle.addEventListener('click',()=>{ historyExpanded = !historyExpanded; renderHistory(); });
 }
 
 // health
@@ -322,6 +329,7 @@ $('#domainSel').addEventListener('change', updateAddress);
 $('#btnClearHistory').addEventListener('click',()=>{
   if(!confirm('Clear history?')) return;
   localStorage.removeItem('tm_history');
+  historyExpanded = false;
   renderHistory();
 });
 $('#btnDeleteAll').addEventListener('click', async ()=>{
