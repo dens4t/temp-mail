@@ -81,7 +81,8 @@ attachmentRoutes.openapi(getAttachmentRoute, async (c) => {
 
 	// Set appropriate headers
 	c.header("Content-Type", attachment.content_type);
-	c.header("Content-Disposition", `attachment; filename="${attachment.filename}"`);
+	const inline = c.req.query("inline") === "1";
+	c.header("Content-Disposition", `${inline ? "inline" : "attachment"}; filename="${attachment.filename}"`);
 	c.header("Content-Length", attachment.size.toString());
 
 	return c.body(data.body);
