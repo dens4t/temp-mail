@@ -35,7 +35,7 @@ export class DatabaseService {
 		try {
 			const { results, error } = await this.db
 				.prepare(
-					`SELECT id, from_address, to_address, subject, received_at, has_attachments, attachment_count
+					`SELECT id, from_address, to_address, subject, received_at, has_attachments, attachment_count, substr(coalesce(text_content, ''), 1, 300) AS snippet
          FROM emails
          WHERE to_address = ?
          ORDER BY received_at DESC
