@@ -33,7 +33,26 @@
 		"TELEGRAM_LOG_ENABLE": false,
 		"HOURS_TO_DELETE_D1": 24
 	},
-	"assets": { "directory": "./public", "not_found_handling": "single-page-application" },
+	"assets": {
+		"directory": "./public",
+		"not_found_handling": "single-page-application",
+		// Navigation requests (Sec-Fetch-Mode: navigate) are served index.html
+		// without invoking the Worker, which broke /docs in browsers.
+		// Force Worker routes to run first; "/" stays on static assets.
+		"run_worker_first": [
+			"/docs",
+			"/docs/*",
+			"/api",
+			"/swagger",
+			"/scalar",
+			"/openapi.json",
+			"/health",
+			"/domains",
+			"/emails/*",
+			"/inbox/*",
+			"/attachments/*"
+		]
+	},
 	// Smart Placement disabled for Free plan - requires Paid
 	// "placement": { "mode": "smart" },
 
